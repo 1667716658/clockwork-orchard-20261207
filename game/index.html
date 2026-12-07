@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockwork Orchard — a point-and-click mystery</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #17211c; color: #f5ead2; font-family: Georgia, "Times New Roman", serif;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  header { width: min(1280px, 100vw); display: flex; justify-content: space-between; align-items: baseline;
+           padding: 8px 14px 4px; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .04em; font-weight: 600; }
+  h1 small { color: #cdbb8f; font-size: 13px; margin-left: 10px; letter-spacing: .02em; }
+  #sceneTitle { color: #cdbb8f; font-style: italic; font-size: 15px; }
+  #stage { position: relative; width: min(1280px, 100vw); }
+  canvas#scene { display: block; width: 100%; height: auto; border: 2px solid #3c4a3e; border-radius: 6px;
+                 cursor: pointer; background: #5d7fa8; }
+  #titleCard { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+               justify-content: center; gap: 14px; background: rgba(18,26,22,.45); text-align: center;
+               border-radius: 6px; }
+  #titleCard h2 { font-size: 54px; margin: 0; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
+  #titleCard p { max-width: 620px; margin: 0; font-size: 17px; line-height: 1.5; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+  button { font-family: inherit; cursor: pointer; }
+  .big { font-size: 19px; padding: 10px 26px; border-radius: 999px; border: 2px solid #e8cf96;
+         background: #1f6f6b; color: #fff7e0; }
+  .big:hover { background: #26857f; }
+  #bar { width: min(1280px, 100vw); display: flex; gap: 10px; padding: 8px 0 12px; align-items: stretch; }
+  #dialogue { flex: 1; background: #22302a; border: 1.5px solid #46584c; border-radius: 8px;
+              padding: 9px 14px; min-height: 74px; }
+  #speaker { color: #e8cf96; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  #line { font-size: 17px; line-height: 1.42; margin-top: 2px; }
+  #choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #choices button { background: #2e4238; color: #f5ead2; border: 1.5px solid #7d9b8e; border-radius: 999px;
+                    padding: 6px 14px; font-size: 15px; }
+  #choices button:hover { background: #3a5546; }
+  #inventory { display: flex; gap: 8px; align-items: stretch; }
+  .slot { width: 76px; background: #22302a; border: 1.5px solid #46584c; border-radius: 8px;
+          display: flex; flex-direction: column; align-items: center; padding: 4px 2px 3px; color: #f5ead2; }
+  .slot canvas { width: 44px; height: 44px; }
+  .slot span { font-size: 10.5px; line-height: 1.15; text-align: center; color: #d8c9a3; }
+  .slot.selected { border-color: #e8cf96; background: #33473a; box-shadow: 0 0 0 2px rgba(232,207,150,.35); }
+  #tools { display: flex; flex-direction: column; gap: 6px; }
+  #tools button { background: #2e4238; color: #f5ead2; border: 1.5px solid #46584c; border-radius: 8px;
+                  padding: 6px 12px; font-size: 14px; }
+  #tools button:hover { background: #3a5546; }
+  #ending { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+            justify-content: center; gap: 12px; background: rgba(18,26,22,.42); text-align: center; border-radius: 6px; }
+  #ending h2 { font-size: 44px; margin: 0; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
+  #ending p { font-size: 18px; margin: 0; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+  footer { color: #8fa392; font-size: 13px; padding-bottom: 14px; text-align: center; }
+  .sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Clockwork Orchard<small>a point-and-click mystery in three scenes</small></h1>
+  <div id="sceneTitle"></div>
+</header>
+<div id="stage">
+  <canvas id="scene" width="1280" height="720" aria-label="Painted game scene. Click hotspots to play."></canvas>
+  <div id="titleCard">
+    <h2>The Clockwork Orchard</h2>
+    <p>The irrigation clock stopped at four. The dawn bell will not wait, and the young
+       trees drink at sunrise or not at all. You are Mira, apprentice horologist.
+       Talk to Fenwick, gather what the glasshouse keeps, and mend the pump house —
+       gear, pipe, valve, winding. In that order.</p>
+    <button class="big" id="startBtn">Begin at first light</button>
+    <button class="big" id="continueBtn" style="display:none">Continue</button>
+  </div>
+  <div id="ending">
+    <h2>The orchard drinks</h2>
+    <p id="endingStats"></p>
+    <button class="big" id="againBtn">Play again</button>
+  </div>
+</div>
+<div id="bar">
+  <div id="dialogue" aria-live="polite">
+    <div id="speaker">Mira</div>
+    <div id="line">…</div>
+    <div id="choices"></div>
+  </div>
+  <div id="inventory" role="toolbar" aria-label="Inventory"></div>
+  <div id="tools">
+    <button id="hintBtn" title="Hint (H)">Hint</button>
+    <button id="soundBtn" title="Sound (M)">Sound: on</button>
+    <button id="resetBtn" title="Reset">Reset</button>
+  </div>
+</div>
+<footer>Mouse / touch: click hotspots, dialogue replies and inventory items · click ground to walk ·
+  Keyboard: Tab or ←/→ cycle hotspots, Enter use, 1–9 items / replies, H hint, M sound, Esc deselect</footer>
+<div class="sr" id="live" aria-live="polite"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
